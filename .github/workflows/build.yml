@@ -11,16 +11,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Auto-Fix AnimatedVisibility Bug
+      - name: Unzip + Auto-Fix
         run: |
+          ls -la
+          # Kalo masih ada ZIP, buka dulu
+          for z in *.zip */*.zip; do [ -f "$z" ] && unzip -o "$z" -d . && echo "unzipped $z"; done
+          # Kalo ada folder dobel LUNOX/LUNOX, pindahin isinya ke atas
+          if [ -d "LUNOX" ] && [ -f "LUNOX/app/build.gradle" ]; then cp -r LUNOX/. .; fi
+          if [ -d "Lunnox" ] && [ -f "Lunnox/app/build.gradle" ]; then cp -r Lunnox/. .; fi
+          ls -la
+          find . -name "GameSpaceActivity.kt" -print
           python3 -c "
           import re, pathlib
-          p = pathlib.Path('app/src/main/java/com/lunox/gamebooster/ui/GameSpaceActivity.kt')
-          t = p.read_text()
-          # Ganti AnimatedVisibility(visible = XXX) jadi if (XXX)
-          t = re.sub(r'AnimatedVisibility\s*\(\s*visible\s*=\s*([^,\)]+)', r'if (\1', t)
-          p.write_text(t)
-          print('FIXED')
+          files = list(pathlib.Path('.').rglob('GameSpaceActivity.kt'))
+          print(f'Found: {files}')
+          for p in files:
+              t = p.read_text()
+              t = re.sub(r'AnimatedVisibility\s*\(\s*visible\s*=\s*([^,\)]+)', r'if (\1', t)
+              p.write_text(t)
+              print(f'FIXED {p}')
           "
 
       - name: Set up JDK 17

@@ -11,13 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip Project
+      - name: Auto-Fix AnimatedVisibility Bug
         run: |
-          ls -la
-          unzip -o "*.zip" -d extracted
-          ls -la extracted
-          cp -r extracted/* . || cp -r extracted/*/ . || true
-          ls -la
+          python3 -c "
+          import re, pathlib
+          p = pathlib.Path('app/src/main/java/com/lunox/gamebooster/ui/GameSpaceActivity.kt')
+          t = p.read_text()
+          # Ganti AnimatedVisibility(visible = XXX) jadi if (XXX)
+          t = re.sub(r'AnimatedVisibility\s*\(\s*visible\s*=\s*([^,\)]+)', r'if (\1', t)
+          p.write_text(t)
+          print('FIXED')
+          "
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5

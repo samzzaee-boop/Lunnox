@@ -1,10 +1,23 @@
+      name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Unzip + Auto-Fix
         run: |
           ls -la
           for z in *.zip */*.zip; do [ -f "$z" ] && unzip -o "$z" -d . && echo "unzipped $z"; done
           if [ -d "LUNOX" ] && [ -f "LUNOX/app/build.gradle" ]; then cp -r LUNOX/. .; fi
           if [ -d "Lunnox" ] && [ -f "Lunnox/app/build.gradle" ]; then cp -r Lunnox/. .; fi
-          python3 -c "
+          python3 << 'PYEOF'
           import pathlib, re
           for p in pathlib.Path('.').rglob('GameSpaceActivity.kt'):
               t = p.read_text()
@@ -16,7 +29,6 @@
                       out += t[i:]
                       break
                   out += t[i:j]
-                  # cari kurung buka
                   k = t.find('(', j)
                   depth = 0
                   end = k
@@ -28,7 +40,6 @@
                       end += 1
                   inside = t[k+1:end]
                   m = re.search(r'visible\s*=\s*', inside)
-                  # ambil nilai visible sampe koma level 0 atau habis
                   val_start = m.end()
                   d2 = 0
                   val_end = len(inside)
@@ -44,4 +55,22 @@
                   i = end + 1
               p.write_text(out)
               print(f'FIXED {p}')
-          "
+          PYEOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build with Gradle
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: 8.7
+          arguments: assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
